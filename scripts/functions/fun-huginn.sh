@@ -171,6 +171,8 @@ server {
         proxy_set_header X-Forwarded-Proto \$forwarded_proto;
         proxy_set_header X-Forwarded-Host \$host;
         proxy_read_timeout 300s;
+        # Huginn's large assets streamed, not kept in a temporary file of the web container.
+        proxy_max_temp_file_size 0;
     }
 
     include /etc/nginx/common.d/*.conf;
