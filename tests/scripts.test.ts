@@ -124,7 +124,7 @@ test('a new project on DDEV: Huginn as a service of the project, DDEV\'s Postgre
   assert.ok(password.length >= 20 && secret.length >= 128);
   assert.ok(!r.calls.includes(password) && !r.stdout.includes(password) && !r.calls.includes(secret), 'no secret on a command line or in the output');
   const env = fs.readFileSync(path.join(own, 'huginn.env'), 'utf8').split('\n');
-  for (const line of ['DATABASE_ADAPTER=postgresql', 'DATABASE_HOST=db', 'DATABASE_NAME=db', 'DO_NOT_SEED=true', 'DOMAIN=hg2.ddev.site', 'FORCE_SSL=true', 'WEB_CONCURRENCY=1', 'RAILS_ENV=production']) {
+  for (const line of ['DATABASE_ADAPTER=postgresql', 'DATABASE_HOST=db', 'DATABASE_NAME=db', 'DO_NOT_SEED=true', 'DOMAIN=hg2.ddev.site', 'FORCE_SSL=true', 'WEB_CONCURRENCY=1', 'RAILS_ENV=production', 'PORT=3000']) {
     assert.ok(env.includes(line), line);
   }
   const compose = fs.readFileSync(path.join(dir, '.ddev', 'docker-compose.huginn.yaml'), 'utf8');
@@ -159,14 +159,16 @@ test('a bad name or an unproven runtime stop the build before anything is made',
 for (const rt of ['docker', 'podman']) {
   test(`on ${rt}: Huginn's image as the stack, its own start as the server, its database capped, its admin made in a one-off of the stack's image`, () => {
     const { root, scripts } = workspace('drupal');
-    const stubs = `runtime_of() { echo ${rt} ; } ; rt_url() { echo http://127.0.0.1:8600 ; } ; rt_claim() { echo "rt_claim $*" >> "$LOG" ; } ; rt_stack() { echo "rt_stack $*" >> "$LOG" ; } ; rt_serve() { echo "rt_serve $*" >> "$LOG" ; } ;`;
+    const stubs = `runtime_of() { echo ${rt} ; } ; rt_url() { echo http://127.0.0.1:8600 ; } ; rt_claim() { echo "rt_claim $*" >> "$LOG" ; } ; rt_stack() { echo "rt_stack $*" >> "$LOG" ; } ; rt_serve() { echo "rt_serve $*" >> "$LOG" ; } ; rt_web_build() { echo "rt_web_build $1: $(grep -v '^#' | tr '\\n' ' ')" >> "$LOG" ; } ;`;
     const r = bash(`${stubs} ${HEALTHY} huginn_build`, { WORKSPACE_SCRIPTS: scripts, WORKSPACE_ROOT: root, doc_name: 'dev', PROJECT_NAME: 'hg5', INSTALL: 'yes', NET_NAME: 'hg5_default' });
     assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     assert.match(r.calls, /ddev config --project-type=generic --webserver-type=generic --docroot= --database=postgres:17 --project-name=hg5/);
     assert.match(r.calls, /^rt_claim huginn$/m);
     assert.ok(r.calls.includes(`rt_stack image ${IMAGE}\n`));
+    assert.match(r.calls, /^rt_web_build huginn: RUN cd \/app && .*CI=true DATABASE_ADAPTER=postgresql bundle install --quiet .* chown -R www-data:www-data \/app\/tmp \/app\/log \/app\/\.bundle \/app\/Gemfile\.lock \/app\/vendor\/bundle\/ruby\/4\.0\.0\/bin .* usermod -aG root www-data/m, 'the adapter at the build, and what the start writes given to the stack\'s user');
+    assert.doesNotMatch(r.calls, /touch \/app\/\.env/, 'no empty settings file: the start writes its own only when there is none');
     assert.match(r.calls, /^rt_serve 3000 set -a ; \. \.\/\.webship-huginn\/huginn\.env ; set \+a ; cd \/app && exec \/scripts\/init$/m);
-    assert.match(r.calls, /^rt_memory web 1g\nrt_memory db 384m$/m);
+    assert.match(r.calls, /^rt_memory web 1g\nrt_memory db 384m\nrt_memory mail 128m$/m, 'Huginn, its database and the stack\'s mail catcher capped');
     assert.match(r.calls, new RegExp(`^${rt} run --rm -i --network hg5_default --memory 512m --memory-swap 512m --env-file \\S+ --entrypoint bash webship-hg5-web -lc`, 'm'), 'a one-off of the stack\'s own image');
     const env = fs.readFileSync(path.join(root, 'dev', 'hg5', '.webship-huginn', 'huginn.env'), 'utf8');
     assert.match(env, /^DOMAIN=127\.0\.0\.1:8600$/m);

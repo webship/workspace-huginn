@@ -45,6 +45,7 @@ readonly HUGINN_RUNTIMES='ddev docker podman kubernetes';
 # core/config/plugin.huginn.settings.yml wins. Huginn's web server and job worker peaked at 756 MiB in their proofs.
 readonly HUGINN_MEMORY='1g';
 readonly HUGINN_DB_MEMORY='384m';
+readonly HUGINN_MAIL_MEMORY='128m';
 # A one-off container of the same image runs the plugin's Ruby (its users), never the app's own container.
 readonly HUGINN_RUNNER_MEMORY='512m';
 readonly HUGINN_IN_CONTAINER='/var/www/html';
@@ -98,6 +99,8 @@ function huginn_write_env() {
       echo "FORCE_SSL=${force}"
       echo "TIMEZONE=UTC"
       echo "RAILS_ENV=production"
+      # Huginn's web server on the port the project's address is sent to (foreman's own default is 5000).
+      echo "PORT=${HUGINN_PORT}"
       # One Puma process, not its two-worker cluster: with the job worker, the cluster came to the 1 GB cap at rest.
       echo "WEB_CONCURRENCY=1"
     } > "${own}/huginn.env"
@@ -184,6 +187,18 @@ NGINX
 function huginn_runtime_config() {
   rt_claim huginn || return 1 ;
   rt_stack image "${HUGINN_IMAGE}" || return 1 ;
+  # The stack runs its server as the host's user (www-data), and Huginn's /app is its image's own user's: the database
+  # adapter's gem installed at the build (the start's bundle install then writes nothing, and a one-off of this image
+  # fetches nothing; CI=true lets Huginn's Gemfile load without its settings, which the start writes), and only what
+  # the build itself made given to www-data. The image keeps what its user writes group-writable by root's group (its
+  # user runs in group 0), so www-data joins that group too (the stack's setpriv takes its groups: --init-groups); its
+  # start writes /app/.env only when there is none, so the build makes none.
+  printf '%s\n' "# Huginn's PostgreSQL adapter, and what its start writes, for the stack's user." \
+    "RUN cd /app && bundle config set --local path vendor/bundle && bundle config set --local without 'test development' \\" \
+    "  && CI=true DATABASE_ADAPTER=postgresql bundle install --quiet \\" \
+    "  && mkdir -p /app/tmp /app/log && chown -R www-data:www-data /app/tmp /app/log /app/.bundle /app/Gemfile.lock /app/vendor/bundle/ruby/4.0.0/bin \\" \
+    "  && usermod -aG root www-data" \
+    | rt_web_build huginn || return 1 ;
   rt_serve "${HUGINN_PORT}" "$(huginn_serve_line)" ;
 }
 
@@ -194,10 +209,12 @@ function huginn_serve_line() {
 }
 
 # The containers' memory limits (rt_memory, webship/workspace#1044): Huginn's (the service huginn on DDEV, the stack's
-# web container elsewhere) and the database's.
+# web container elsewhere), the database's and, off DDEV, the stack's mail catcher's.
 function huginn_memory() {
   if [ "${1:-ddev}" = ddev ] ; then rt_memory huginn "${HUGINN_MEMORY}" || return 1 ; else rt_memory web "${HUGINN_MEMORY}" || return 1 ; fi
-  rt_memory db "${HUGINN_DB_MEMORY}" ;
+  rt_memory db "${HUGINN_DB_MEMORY}" || return 1 ;
+  # The generic stack's mail catcher (off DDEV; on DDEV it is in the web container).
+  [ "${1:-ddev}" = ddev ] || rt_memory mail "${HUGINN_MAIL_MEMORY}" ;
 }
 
 # Ruby run against the project's Huginn in a one-off container of the same image, never in the app's own: its own
