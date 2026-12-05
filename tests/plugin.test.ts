@@ -62,9 +62,10 @@ test('the functions carry the names the core\'s tools look for, and run the offi
   assert.match(src, /^readonly HUGINN_STEPS_VERSION='\^2\.0\.\d+';$/m, 'the testing setup takes the pack\'s release line');
   assert.doesNotMatch(src, /ddev stop -y/, 'ddev stop takes no -y');
   assert.match(src, /proxy_pass http:\/\/huginn:\$\{HUGINN_PORT\};/, 'DDEV\'s nginx sends the address to Huginn');
-  assert.match(src, /proxy_set_header X-Forwarded-Proto \\\$scheme;/, 'and tells it the scheme');
+  assert.match(src, /proxy_set_header X-Forwarded-Proto \\\$forwarded_proto;/, 'and tells it the scheme');
+  assert.match(src, /set \\\$forwarded_proto \\\$http_x_forwarded_proto;/, 'the router\'s own, which ended TLS');
   assert.match(src, /rt_stack image "\$\{HUGINN_IMAGE\}"/, 'off DDEV the image is the stack');
-  assert.match(src, /rails runner -'/, 'the users\' Ruby is read on the input');
+  assert.match(src, /exec bundle exec rails runner -"/, 'the users\' Ruby is read on the input');
   for (const line of src.split('\n')) {
     if (/^\s*(gem|bundle|rails|ruby|psql) /.test(line)) assert.fail(`a tool of the app runs on the host: ${line.trim()}`);
   }

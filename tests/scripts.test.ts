@@ -79,7 +79,7 @@ test('no default users; the user tools make and remove the viewer in a one-off c
   assert.strictEqual(r.status, 0, r.stderr + r.stdout);
   assert.match(r.stdout, /^users=0$/m);
   assert.match(r.stdout, /^-rw-------$/m, 'the password file is 0600');
-  assert.match(r.calls, /^docker run --rm -i --network ddev-hg1_default --memory 512m --memory-swap 512m --env-file \S+\/\.webship-huginn\/huginn\.env --entrypoint bash ghcr\.io\/huginn\/huginn@sha256:1fe9274e\S+ -lc cd \/app && exec bundle exec rails runner -$/m, 'a one-off of the same image, its own limit, the project\'s network and settings');
+  assert.match(r.calls, /^docker run --rm -i --network ddev-hg1_default --memory 512m --memory-swap 512m --env-file \S+\/\.webship-huginn\/huginn\.env --entrypoint bash ghcr\.io\/huginn\/huginn@sha256:1fe9274e\S+ -lc cd \/app && bundle config set --local path vendor\/bundle .* && bundle install --quiet > \/dev\/null && exec bundle exec rails runner -$/m, 'a one-off of the same image, its own limit, the project\'s network and settings');
   const input = fs.readFileSync(path.join(dir, 'input.txt'), 'utf8');
   const password = fs.readFileSync(path.join(dir, 'pw.txt'), 'utf8').trim();
   assert.ok(input.includes(password), 'the password goes on the input');

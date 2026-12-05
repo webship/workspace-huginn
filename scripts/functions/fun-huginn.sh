@@ -156,12 +156,19 @@ server {
     error_log /dev/stdout info;
     access_log /var/log/nginx/access.log;
 
+    # DDEV's router ends TLS and comes here over plain http: the scheme Huginn is told is the router's own
+    # (X-Forwarded-Proto), else this server's.
+    set \$forwarded_proto \$scheme;
+    if (\$http_x_forwarded_proto) {
+        set \$forwarded_proto \$http_x_forwarded_proto;
+    }
+
     location / {
         proxy_pass http://huginn:${HUGINN_PORT};
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-Proto \$forwarded_proto;
         proxy_set_header X-Forwarded-Host \$host;
         proxy_read_timeout 300s;
     }
@@ -199,7 +206,9 @@ function huginn_memory() {
 function huginn_oneoff() {
   local project_path="$1" runtime name env net engine image ; runtime="$(cd "${project_path}" && huginn_runtime)" ;
   name="$(basename "${project_path}")" ; env="${project_path}/${HUGINN_OWN}/huginn.env" ;
-  local line='cd /app && exec bundle exec rails runner -' ;
+  # The image carries no database adapter's gem: its own start installs the one of DATABASE_ADAPTER (bundle install,
+  # docker/scripts/setup_env), and so does the one-off, quietly, before the code.
+  local line="cd /app && bundle config set --local path vendor/bundle > /dev/null && bundle config set --local without 'test development' > /dev/null && bundle install --quiet > /dev/null && exec bundle exec rails runner -" ;
   case "${runtime}" in
     ddev|docker|podman)
       engine=docker ; [ "${runtime}" = podman ] && engine=podman ;
