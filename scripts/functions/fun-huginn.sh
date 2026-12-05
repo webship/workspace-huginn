@@ -46,6 +46,7 @@ readonly HUGINN_RUNTIMES='ddev docker podman kubernetes';
 readonly HUGINN_MEMORY='1g';
 readonly HUGINN_DB_MEMORY='384m';
 readonly HUGINN_MAIL_MEMORY='128m';
+readonly HUGINN_DDEV_WEB_MEMORY='512m';
 # A one-off container of the same image runs the plugin's Ruby (its users), never the app's own container.
 readonly HUGINN_RUNNER_MEMORY='512m';
 readonly HUGINN_IN_CONTAINER='/var/www/html';
@@ -211,7 +212,13 @@ function huginn_serve_line() {
 # The containers' memory limits (rt_memory, webship/workspace#1044): Huginn's (the service huginn on DDEV, the stack's
 # web container elsewhere), the database's and, off DDEV, the stack's mail catcher's.
 function huginn_memory() {
-  if [ "${1:-ddev}" = ddev ] ; then rt_memory huginn "${HUGINN_MEMORY}" || return 1 ; else rt_memory web "${HUGINN_MEMORY}" || return 1 ; fi
+  if [ "${1:-ddev}" = ddev ] ; then
+    rt_memory huginn "${HUGINN_MEMORY}" || return 1 ;
+    # DDEV's web container: its nginx sending the address to Huginn, and DDEV's own services (276 MiB at most).
+    rt_memory web "${HUGINN_DDEV_WEB_MEMORY}" || return 1 ;
+  else
+    rt_memory web "${HUGINN_MEMORY}" || return 1 ;
+  fi
   rt_memory db "${HUGINN_DB_MEMORY}" || return 1 ;
   # The generic stack's mail catcher (off DDEV; on DDEV it is in the web container).
   [ "${1:-ddev}" = ddev ] || rt_memory mail "${HUGINN_MAIL_MEMORY}" ;

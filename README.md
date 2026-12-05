@@ -24,6 +24,8 @@ workspace folder of its kind.
   job worker, came to the 1 GB limit at rest. A person with memory to spare raises both: `WEB_CONCURRENCY` in
   `.webship-huginn/huginn.env` and Huginn's limit in `core/config/plugin.huginn.settings.yml` (`memory: huginn=2g` on
   DDEV, `web=2g` elsewhere).
+- **Every container capped** through the core's runtime layer: Huginn 1 GB, PostgreSQL 384 MB, and DDEV's web
+  container 512 MB on DDEV or the stack's mail catcher 128 MB elsewhere.
 - **The admin's and users' Ruby in a one-off container.** Making or removing a user runs the plugin's script through
   Huginn's own `rails runner -` in a container of its own (the same image, settings and database, capped at 512 MB,
   removed after), its password given on the input, never on a command line: Huginn's own container keeps its limit for
@@ -123,10 +125,15 @@ path of the project's password file (read at the run, never written into `cucumb
 
 | Runtime | The address | Proven with this builder |
 | --- | --- | --- |
-| DDEV (the default) | `https://<name>.ddev.site` | PROOF-DDEV |
-| Docker Compose (`--runtime docker`) | `http://127.0.0.1:<port>` | PROOF-DOCKER |
-| Podman (`--runtime podman`) | `http://127.0.0.1:<port>` | PROOF-PODMAN |
-| Kubernetes (`--runtime kubernetes`) | `http://<node address>:<NodePort>` | PROOF-KIND |
+| DDEV (the default) | `https://<name>.ddev.site` | Yes: built from nothing with `--install` in 60 s (the admin made in the one-off container), the step pack 5/5 (`--tags "not @demo"`), the testing hook, the first feature 2/2 twice, a user made and removed in the one-off, the core's PostgreSQL backup, a stop (10.7 s) and start (21 s); memory.peak with the suite running: Huginn 808 MiB of 1 GiB (its first start and the suite), PostgreSQL 146 MiB of 384 MiB, DDEV's web 276 MiB, then capped at 512 MiB (155 MiB) |
+| Docker Compose (`--runtime docker`) | `http://127.0.0.1:<port>` | Yes: the pack 5/5, the admin and a user in the one-off, a backup restored (the admin signs in after it, 2/2), a stop (5.5 s) and start; memory.peak: Huginn 599 MiB of 1 GiB, PostgreSQL 110 MiB of 384 MiB, the mail catcher 19 MiB (capped at 128 MiB) |
+| Podman (`--runtime podman`) | `http://127.0.0.1:<port>` | Yes: the same; a stop in 4.8 s; memory.peak: Huginn 715 MiB of 1 GiB, PostgreSQL 152 MiB of 384 MiB, the mail catcher 37 MiB of 128 MiB |
+| Kubernetes (`--runtime kubernetes`) | `http://<node address>:<NodePort>` | Yes (kind): the admin and a user made in a one-off pod of the project's namespace, the pack 5/5, a backup restored (the admin signs in after it, 2/2), a stop (0.1 s) and start; memory.peak: Huginn 775 MiB of 1 GiB, PostgreSQL 154 MiB of 384 MiB, the mail catcher 38 MiB of 128 MiB |
+
+Each proof ran Huginn v2026.11.30 on core 1.0.62; the step pack's suite ran from this machine against the project's
+address, with no OOM kill (`journalctl -k`) in any. Off DDEV, Huginn's image is the stack's web container (`rt_stack
+image` and `rt_serve` of its own `/scripts/init`): its build installs the PostgreSQL adapter's gem, gives what it makes
+to the stack's user and puts that user in group 0, the group the image keeps writable.
 
 Lando and Docksal are runtimes of the workspace too, not proven with this builder yet: it says so and stops, before
 anything is made.

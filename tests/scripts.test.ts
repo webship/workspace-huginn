@@ -134,7 +134,7 @@ test('a new project on DDEV: Huginn as a service of the project, DDEV\'s Postgre
   assert.match(nginx, /proxy_pass http:\/\/huginn:3000;/);
   assert.doesNotMatch(nginx, /ddev-generated/);
   assert.match(r.calls, /ddev config --project-type=php --docroot= --database=postgres:17 --project-name=hg2 --auto[\s\S]*ddev start -y\n[\s\S]*healthy /);
-  assert.match(r.calls, /^rt_memory huginn 1g\nrt_memory db 384m$/m, 'Huginn and the database capped through the core');
+  assert.match(r.calls, /^rt_memory huginn 1g\nrt_memory web 512m\nrt_memory db 384m$/m, 'Huginn, DDEV\'s web container and the database capped through the core');
   assert.match(r.calls, /^docker run --rm -i --network ddev-hg1_default --memory 512m/m, 'the admin made in a one-off container');
   assert.match(fs.readFileSync(`${r.dir}/calls.log.input`, 'utf8'), /^NAME = 'admin'\nROLE = 'admin'$/m);
 });
