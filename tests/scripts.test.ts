@@ -188,7 +188,7 @@ test('on kubernetes the one-off is a pod of the project\'s namespace: its settin
   assert.strictEqual(r.status, 0, r.stderr + r.stdout);
   assert.match(r.stdout, /^ok$/m);
   assert.match(r.calls, /kubectl -n ws-hg7 create secret generic huginn-runner-env --from-env-file=\S+\/huginn\.env --dry-run=client -o yaml/);
-  assert.match(r.calls, /kubectl -n ws-hg7 run huginn-runner-\d+ -i --rm --quiet --restart=Never --image=webship-hg7-web --image-pull-policy=Never --overrides=[\s\S]*"memory": "512Mi"/);
+  assert.match(r.calls, /kubectl -n ws-hg7 run huginn-runner-\d+ -i --rm --quiet --restart=Never --image=webship-hg7-web --image-pull-policy=Never --overrides=[\s\S]*"stdinOnce": true[\s\S]*"memory": "512Mi"/, 'its input attached once, as kubectl run -i would');
   assert.ok(!r.calls.includes('Ws-a-password-of-the-test'), 'the password never on a command line');
 });
 

@@ -245,7 +245,7 @@ function huginn_oneoff() {
       # The settings as a Secret of the project's namespace, made from the file (no value on a command line).
       rt_kubectl -n "${ns}" create secret generic huginn-runner-env --from-env-file="${env}" --dry-run=client -o yaml | rt_kubectl apply -f - > /dev/null || return 1 ;
       rt_kubectl -n "${ns}" run "${pod}" -i --rm --quiet --restart=Never --image="webship-${name}-web" --image-pull-policy=Never \
-        --overrides="$(python3 -c 'import json,sys; print(json.dumps({"spec": {"containers": [{"name": sys.argv[1], "image": sys.argv[2], "imagePullPolicy": "Never", "stdin": True, "command": ["bash", "-lc", sys.argv[3]], "envFrom": [{"secretRef": {"name": "huginn-runner-env"}}], "resources": {"limits": {"memory": sys.argv[4]}}}]}}))' "${pod}" "webship-${name}-web" "${line}" "${HUGINN_RUNNER_MEMORY/m/Mi}")" 2>&1 ;
+        --overrides="$(python3 -c 'import json,sys; print(json.dumps({"spec": {"containers": [{"name": sys.argv[1], "image": sys.argv[2], "imagePullPolicy": "Never", "stdin": True, "stdinOnce": True, "command": ["bash", "-lc", sys.argv[3]], "envFrom": [{"secretRef": {"name": "huginn-runner-env"}}], "resources": {"limits": {"memory": sys.argv[4]}}}]}}))' "${pod}" "webship-${name}-web" "${line}" "${HUGINN_RUNNER_MEMORY/m/Mi}")" 2>&1 ;
       return $? ;;
   esac
 }
