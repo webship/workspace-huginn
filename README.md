@@ -2,6 +2,10 @@
 
 # @webship.co/workspace-huginn
 
+<!-- links:start -->
+**Links:** [npm](https://www.npmjs.com/package/@webship.co/workspace-huginn) · [GitHub](https://github.com/webship/workspace-huginn) · [Issues](https://github.com/webship/workspace-huginn/issues) · [Releases](https://github.com/webship/workspace-huginn/releases) · [Docs](https://webship.co/docs/webship-workspace/1.0.x/plugins/huginn) · [Webship Workspace](https://webship.co/docs/webship-workspace/1.0.x)
+<!-- links:end -->
+
 Huginn for the [Webship Workspace](https://github.com/webship/workspace) dashboard: a builder that runs Huginn — agents
 that watch, gather and act for a person — from its official image, with the project's PostgreSQL; the
 [step pack for Huginn](https://github.com/webship/huginn-steps) wired into the testing setup of such a project; and its
@@ -47,7 +51,7 @@ there (and in the step pack's demo), and run the proofs of the Runtimes table ag
 
 Huginn is MIT. The plugin carries no code of it: the image comes from GHCR.
 
-## Use it
+## Install
 
 ```bash
 cd ~/workspace
@@ -56,6 +60,8 @@ bash core/scripts/plugins.sh --activate huginn --with-needs    # plugins.huginn 
 bash core/scripts/plugins.sh --install huginn                  # the builder, functions, args, AI items
 bash core/scripts/plugins.sh --configure huginn                # nothing to configure: it has no settings file
 ```
+
+Or the same steps with the core's command line, from the workspace: `webship-workspace plugin require huginn --with-needs`, then `plugin activate`, `plugin install` (and `plugin configure`) with the same name.
 
 The same four steps are buttons on the dashboard's **Settings → Plugins** page.
 
@@ -90,6 +96,14 @@ Everything Huginn does runs in its containers, through the container tool the wo
 | `ai/` | The agents, the skill, the command and the prompts |
 | `src/index.ts` | `register(api)`: what the assistant is told about Huginn here |
 | `features/huginn.feature`, `features/huginn-runtimes.feature` | Scenarios for the dashboard's own browser suite |
+
+## Users and roles
+
+None yet: the plugin makes no test account today.
+
+More roles: planned (`admin`, `user`).
+
+Roles as Huginn documents them: https://github.com/huginn/huginn/blob/master/db/migrate/20120728215449_add_admin_to_users.rb
 
 ## The commands
 
